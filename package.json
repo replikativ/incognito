@@ -10,6 +10,6 @@
     "karma-cljs-test": "^0.1.0"
   },
   "dependencies": {
-    "shadow-cljs": "^2.17.0"
+    "shadow-cljs": "^3.5.15"
   }
 }
