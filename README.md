@@ -38,10 +38,8 @@ Add this to your project dependencies:
 
 [![Clojars Project](http://clojars.org/org.replikativ/incognito/latest-version.svg)](http://clojars.org/org.replikativ/incognito)
 
-On ClojureScript, declare the serialization library of the namespace you use
-yourself: `com.cognitect/transit-cljs` for `incognito.transit` and
-`com.github.pkpkpk/fress` for `incognito.fressian`. They are not runtime
-dependencies of incognito, so JVM consumers do not carry them.
+incognito does not bring the ClojureScript compiler to the JVM classpath;
+a ClojureScript build provides its own.
 
 In general you can control serialization by `write-handlers` and
 `read-handlers`,
@@ -164,14 +162,13 @@ can wrap the serialization for its own handlers.
   read handlers instead of being wrapped a second time. It reads with
   `cljs.tools.reader.edn` and symbol-keyed readers, like the JVM side (#11).
   Read handlers are keyed by symbols on both platforms, as before.
-- `com.cognitect/transit-cljs` and `com.github.pkpkpk/fress` are no longer
-  runtime dependencies; only the ClojureScript sources use them. fress
-  declares the ClojureScript compiler, so JVM consumers no longer get the
-  compiler and Closure (~25 MB) on their classpath. A ClojureScript consumer
-  declares `com.cognitect/transit-cljs` (for `incognito.transit`) and
-  `com.github.pkpkpk/fress` (for `incognito.fressian`) itself, along with
-  `org.clojure/clojurescript`, which shadow-cljs projects already have. JVM
-  and Jolt consumers change nothing.
+- The ClojureScript compiler and Closure (~25 MB), which fress declares at run
+  time, no longer reach JVM consumers: it is excluded from fress. fress and
+  `com.cognitect/transit-cljs` stay runtime dependencies (they are a few KB
+  on the JVM, where nothing loads them), so ClojureScript consumers of
+  `incognito.transit` and `incognito.fressian` declare nothing new. (0.3.73
+  to 0.3.80 had moved both to the `:cljs` alias, so those releases' cljs
+  consumers declare them themselves.)
 
 ### 0.2.6
 - Fix namespace normalization between Clojure and ClojureScript. Bump transit
