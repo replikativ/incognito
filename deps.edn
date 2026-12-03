@@ -1,17 +1,19 @@
 {:paths   ["src"]
  :deps    {org.clojure/clojure        {:mvn/version "1.12.7"}
            org.clojure/data.fressian  {:mvn/version "1.0.0"}
-           com.cognitect/transit-clj  {:mvn/version "1.2.372"}}
- ;; transit-cljs (incognito.transit) and fress (incognito.fressian) are used
- ;; only by the .cljs sources, so they are not runtime dependencies: a JVM
- ;; consumer would carry them for nothing, and fress declares the ClojureScript
- ;; compiler, which with Closure is ~25 MB of classpath. A cljs consumer of
- ;; those namespaces declares them itself; this repository's cljs builds get
- ;; them from :cljs, which shadow-cljs.edn resolves. Jolt loads the .clj
- ;; sources and does not use them either.
+           com.cognitect/transit-clj  {:mvn/version "1.2.372"}
+           ;; ClojureScript-only: incognito.transit and incognito.fressian on
+           ;; cljs. They stay runtime dependencies, since a dependency list
+           ;; serves every runtime and an alias never reaches a consumer: a cljs
+           ;; consumer gets them without listing them, and on the JVM they are
+           ;; a few KB nothing loads. Only the ClojureScript compiler (~25 MB
+           ;; with Closure) is kept out: transit-cljs declares it `provided`,
+           ;; and fress's runtime edge is excluded here, which the published pom
+           ;; carries to every consumer. A cljs build brings its own compiler.
+           com.cognitect/transit-cljs {:mvn/version "0.8.280"}
+           com.github.pkpkpk/fress    {:mvn/version "0.4.317"
+                                       :exclusions [org.clojure/clojurescript]}}
  :aliases {:cljs   {:extra-deps  {org.clojure/clojurescript  {:mvn/version "1.12.145"}
-                                  com.cognitect/transit-cljs {:mvn/version "0.8.280"}
-                                  com.github.pkpkpk/fress    {:mvn/version "0.4.317"}
                                   thheller/shadow-cljs       {:mvn/version "3.5.15"}
                                   binaryage/devtools         {:mvn/version "1.0.4"}}
                     :extra-paths ["test"]}
