@@ -10,22 +10,20 @@
   reads as an IncognitoTaggedLiteral."
   [read-handlers s]
   (when s
-    (edn/read-string {:readers #?(:clj (assoc read-handlers
-                                             'incognito.base.IncognitoTaggedLiteral
-                                             (partial incognito-reader read-handlers))
-                                  ;; cljs.tools.reader.edn has no default data
-                                  ;; readers of its own (#inst, #uuid, #queue,
-                                  ;; #js live in cljs.reader's tag table), so
-                                  ;; they are merged in here. The table is
-                                  ;; keyed by symbols, like read-handlers.
-                                  :cljs (merge @reader/*tag-table*
-                                               read-handlers
-                                               {'incognito.base.IncognitoTaggedLiteral
-                                                (partial incognito-reader read-handlers)}))
-                      :default (fn [tag value]
-                                 (map->IncognitoTaggedLiteral {:tag tag
-                                                               :value value}))}
-                     s)))
+    (let [incognito {'incognito.base.IncognitoTaggedLiteral
+                     (partial incognito-reader read-handlers)}
+          readers   #?(:clj (merge read-handlers incognito)
+                       ;; cljs.tools.reader.edn has no default data readers of
+                       ;; its own: #inst, #uuid, #queue and #js live in
+                       ;; cljs.reader's tag table, which is keyed by symbols
+                       ;; like read-handlers. On the JVM clojure.edn applies
+                       ;; #inst and #uuid itself, after :readers.
+                       :cljs (merge @reader/*tag-table* read-handlers incognito))]
+      (edn/read-string {:readers readers
+                        :default (fn [tag value]
+                                   (map->IncognitoTaggedLiteral {:tag   tag
+                                                                 :value value}))}
+                       s))))
 
 (comment
   (defrecord Foo [a b])
