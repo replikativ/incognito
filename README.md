@@ -38,6 +38,11 @@ Add this to your project dependencies:
 
 [![Clojars Project](http://clojars.org/org.replikativ/incognito/latest-version.svg)](http://clojars.org/org.replikativ/incognito)
 
+On ClojureScript, declare the serialization library of the namespace you use
+yourself: `com.cognitect/transit-cljs` for `incognito.transit` and
+`com.github.pkpkpk/fress` for `incognito.fressian`. They are not runtime
+dependencies of incognito, so JVM consumers do not carry them.
+
 In general you can control serialization by `write-handlers` and
 `read-handlers`,
 
@@ -150,6 +155,16 @@ can wrap the serialization for its own handlers.
 
 
 ## Changelog
+
+### Unreleased
+- `com.cognitect/transit-cljs` and `com.github.pkpkpk/fress` are no longer
+  runtime dependencies; only the ClojureScript sources use them. fress
+  declares the ClojureScript compiler, so JVM consumers no longer get the
+  compiler and Closure (~25 MB) on their classpath. A ClojureScript consumer
+  declares `com.cognitect/transit-cljs` (for `incognito.transit`) and
+  `com.github.pkpkpk/fress` (for `incognito.fressian`) itself, along with
+  `org.clojure/clojurescript`, which shadow-cljs projects already have. JVM
+  and Jolt consumers change nothing.
 
 ### 0.2.6
 - Fix namespace normalization between Clojure and ClojureScript. Bump transit
