@@ -157,6 +157,13 @@ can wrap the serialization for its own handlers.
 ## Changelog
 
 ### Unreleased
+- Fix ClojureScript `incognito.edn/read-string-safe`: `#uuid`, `#inst` and
+  `#queue` now read as a UUID, a `js/Date` and a queue instead of an
+  `IncognitoTaggedLiteral`, and a value that passed through incognito once
+  (`#incognito.base.IncognitoTaggedLiteral{...}`) now resolves through the
+  read handlers instead of being wrapped a second time. It reads with
+  `cljs.tools.reader.edn` and symbol-keyed readers, like the JVM side (#11).
+  Read handlers are keyed by symbols on both platforms, as before.
 - `com.cognitect/transit-cljs` and `com.github.pkpkpk/fress` are no longer
   runtime dependencies; only the ClojureScript sources use them. fress
   declares the ClojureScript compiler, so JVM consumers no longer get the

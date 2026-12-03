@@ -1,30 +1,29 @@
 (ns incognito.edn
   (:require #?(:clj [clojure.edn :as edn]
-               :cljs [cljs.reader :refer [read-string]])
+               :cljs [cljs.tools.reader.edn :as edn])
+            #?(:cljs [cljs.reader :as reader])
             [incognito.base :refer [incognito-reader map->IncognitoTaggedLiteral]]))
 
 (defn read-string-safe
-  "Read-handlers is not an atom here."
+  "Reads one edn value from the string s. Read-handlers is a map (not an atom)
+  from tag symbols to functions of the tagged value; a tag without a handler
+  reads as an IncognitoTaggedLiteral."
   [read-handlers s]
   (when s
-    #?(:clj
-       (edn/read-string {:readers (assoc read-handlers
-                                         'incognito.base.IncognitoTaggedLiteral
-                                         (partial incognito-reader read-handlers))
-                         :default (fn [tag value]
-                                    (map->IncognitoTaggedLiteral {:tag tag
-                                                                  :value value}))}
-                        s)
-       :cljs
-       (binding [cljs.reader/*tag-table* (atom (merge {"incognito.base.IncognitoTaggedLiteral"
-                                                       (partial incognito-reader read-handlers)}
-                                                      ;; HACKY reconstruct vanilla tag-table
-                                                      (select-keys @cljs.reader/*tag-table*
-                                                                   #{"inst" "uuid" "queue"})))
-                 cljs.reader/*default-data-reader-fn*
-                 (atom (fn [tag value]
-                         (incognito-reader read-handlers {:tag tag :value value})))]
-         (read-string s)))))
+    (let [incognito {'incognito.base.IncognitoTaggedLiteral
+                     (partial incognito-reader read-handlers)}
+          readers   #?(:clj (merge read-handlers incognito)
+                       ;; cljs.tools.reader.edn has no default data readers of
+                       ;; its own: #inst, #uuid, #queue and #js live in
+                       ;; cljs.reader's tag table, which is keyed by symbols
+                       ;; like read-handlers. On the JVM clojure.edn applies
+                       ;; #inst and #uuid itself, after :readers.
+                       :cljs (merge @reader/*tag-table* read-handlers incognito))]
+      (edn/read-string {:readers readers
+                        :default (fn [tag value]
+                                   (map->IncognitoTaggedLiteral {:tag   tag
+                                                                 :value value}))}
+                       s))))
 
 (comment
   (defrecord Foo [a b])
