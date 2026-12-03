@@ -46,14 +46,40 @@
       (assoc :lib lib :version version)
       (bb/deploy)))
 
+;; GitHub answers the asset upload that follows a release's creation with a
+;; transient 401 "Requires authentication" now and then; retrying succeeds, as
+;; in the other replikativ libraries' build.clj. Without the retry the release
+;; job failed after the release was created, leaving it without its jar.
+(defn- fib [a b]
+  (lazy-seq (cons a (fib b (+ a b)))))
+
+(defn- retry-with-fib-backoff [retries exec-fn test-fn]
+  (loop [idle-times (take retries (fib 1 2))]
+    (let [result (exec-fn)]
+      (if (test-fn result)
+        (do (println "Returned: " result)
+            (if-let [sleep-s (first idle-times)]
+              (do (println "Retrying with remaining back-off times (in s): " idle-times)
+                  (Thread/sleep (* 1000 sleep-s))
+                  (recur (rest idle-times)))
+              result))
+        result))))
+
+(defn- try-release []
+  (try (gh/overwrite-asset {:org "replikativ"
+                            :repo (name lib)
+                            :tag version
+                            :commit (gh/current-commit)
+                            :file jar-file
+                            :content-type "application/java-archive"})
+       (catch clojure.lang.ExceptionInfo e
+         (assoc (ex-data e) :failure? true))))
+
 (defn release
   [_]
-  (-> (gh/overwrite-asset {:org "replikativ"
-                           :repo (name lib)
-                           :tag version
-                           :commit (gh/current-commit)
-                           :file jar-file
-                           :content-type "application/java-archive"})
-      :url
-      println))
+  (let [ret (retry-with-fib-backoff 10 try-release :failure?)]
+    (if (:failure? ret)
+      (do (println "GitHub release failed!")
+          (System/exit 1))
+      (println (:url ret)))))
 
